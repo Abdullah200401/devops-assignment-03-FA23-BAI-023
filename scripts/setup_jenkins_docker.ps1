@@ -6,7 +6,7 @@
     Usage:  powershell -ExecutionPolicy Bypass -File scripts\setup_jenkins_docker.ps1
 #>
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Prefix      = "fa23bai023"
 $Network     = "$Prefix-jenkins-net"
@@ -17,18 +17,23 @@ $Agent       = "$Prefix-agent"
 $Image       = "$Prefix-jenkins:latest"
 $AgentImage  = "$Prefix-jenkins-agent:latest"
 
+function Test-Named($args_list, $name) {
+    return ($args_list -contains $name)
+}
+
 Write-Host "==> Network and volumes" -ForegroundColor Cyan
-docker network inspect $Network *> $null
-if ($LASTEXITCODE -ne 0) { docker network create $Network | Out-Null }
+$networks = docker network ls --format "{{.Name}}" 2>$null
+if (-not (Test-Named $networks $Network)) { docker network create $Network 2>$null | Out-Null }
+
+$volumes = docker volume ls --format "{{.Name}}" 2>$null
 foreach ($vol in @($HomeVolume, $WsVolume)) {
-    docker volume inspect $vol *> $null
-    if ($LASTEXITCODE -ne 0) { docker volume create $vol | Out-Null }
+    if (-not (Test-Named $volumes $vol)) { docker volume create $vol 2>$null | Out-Null }
 }
 
 Write-Host "==> Controller container" -ForegroundColor Cyan
-docker ps -a --format "{{.Names}}" | Select-String -Pattern "^$Controller$" -Quiet
-if ($LASTEXITCODE -eq 0 -and (docker ps -a --format "{{.Names}}" | Select-String -Pattern "^$Controller$")) {
-    docker start $Controller | Out-Null
+$names = docker ps -a --format "{{.Names}}" 2>$null
+if (Test-Named $names $Controller) {
+    docker start $Controller 2>$null | Out-Null
 } else {
     docker run -d --name $Controller `
         --network $Network --network-alias $Controller `
@@ -36,7 +41,7 @@ if ($LASTEXITCODE -eq 0 -and (docker ps -a --format "{{.Names}}" | Select-String
         --cpus 2 --memory 2g `
         -v "${HomeVolume}:/var/jenkins_home" `
         -v "${ProjectRoot}\jenkins\init.groovy.d:/var/jenkins_home/init.groovy.d:ro" `
-        $Image | Out-Null
+        $Image 2>$null | Out-Null
 }
 
 Write-Host "==> Waiting for Jenkins to answer" -ForegroundColor Cyan
@@ -51,19 +56,19 @@ if (-not $ready) { throw "Jenkins did not start in time. Check: docker logs $Con
 Write-Host "Jenkins is up on http://localhost:8080" -ForegroundColor Green
 
 Write-Host "==> Build agent container" -ForegroundColor Cyan
-$secret = (docker exec $Controller cat /var/jenkins_home/agent-secret.txt).Trim()
+$secret = ((docker exec $Controller cat /var/jenkins_home/agent-secret.txt) 2>$null) -join ""
+$secret = $secret.Trim()
 if (-not $secret) { throw "Agent secret not found. The bootstrap script may have failed." }
 
-if (docker ps -a --format "{{.Names}}" | Select-String -Pattern "^$Agent$") {
-    docker rm -f $Agent | Out-Null
-}
+$names = docker ps -a --format "{{.Names}}" 2>$null
+if (Test-Named $names $Agent) { docker rm -f $Agent 2>$null | Out-Null }
 docker run -d --name $Agent `
     --network $Network `
     --cpus 1 --memory 1g `
     -v "${WsVolume}:/home/jenkins/agent" `
     $AgentImage `
-    -url "http://${Controller}:8080" -secret $secret -name $Agent -workDir /home/jenkins/agent | Out-Null
+    -url "http://${Controller}:8080" -secret $secret -name $Agent -workDir /home/jenkins/agent 2>$null | Out-Null
 
-Start-Sleep -Seconds 12
+Start-Sleep -Seconds 15
 docker ps --filter "name=$Agent" --format "{{.Names}}  {{.Status}}"
 Write-Host "Infrastructure ready." -ForegroundColor Green

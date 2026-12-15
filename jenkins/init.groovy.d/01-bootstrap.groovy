@@ -13,13 +13,10 @@ import jenkins.install.InstallState
 def instance = Jenkins.get()
 
 def privateRealm = new HudsonPrivateSecurityRealm(false)
-try {
-    if (privateRealm.getUser("admin") == null) {
-        privateRealm.createAccount("admin", "admin123")
-    }
-} catch (Exception ignored) {
+if (privateRealm.getUser("admin") == null) {
     privateRealm.createAccount("admin", "admin123")
 }
+
 instance.setSecurityRealm(privateRealm)
 
 def strategy = new FullControlOnceLoggedInAuthorizationStrategy()
@@ -49,13 +46,11 @@ if (existing == null) {
     agent.setRetentionStrategy(new RetentionStrategy.Always())
     instance.addNode(agent)
     instance.save()
-
-    def secret = agent.getComputer().getJnlpMac()
-    new File(instance.getRootDir(), "agent-secret.txt").text = secret
+    existing = agent
     println("BOOTSTRAP: build agent " + nodeName + " registered")
-} else {
-    def secret = existing.getComputer().getJnlpMac()
-    new File(instance.getRootDir(), "agent-secret.txt").text = secret
 }
+
+def secret = existing.getComputer().getJnlpMac()
+new File(instance.getRootDir(), "agent-secret.txt").text = secret
 
 println("BOOTSTRAP: admin user ready, setup wizard skipped, 0 controller executors")

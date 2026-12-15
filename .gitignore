@@ -1,4 +1,4 @@
-__pycache__/
+﻿__pycache__/
 *.pyc
 .pytest_cache/
 .venv/
@@ -21,3 +21,5 @@ reports/*.json
 *.key
 id_rsa
 secrets/
+jenkins/job-config-resolved.xml
+
