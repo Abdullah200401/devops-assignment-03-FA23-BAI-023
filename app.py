@@ -56,7 +56,7 @@ def validate_url(value):
     if any(ch.isspace() for ch in url):
         return "Submission URL must not contain spaces."
     parsed = urlparse(url)
-    if parsed.scheme.lower() not in ("http", "https"):
+    if parsed.scheme.lower() != "https":
         return "Submission URL must start with http:// or https://."
     if not parsed.netloc:
         return "Submission URL must include a host name."
