@@ -53,10 +53,12 @@ pipeline {
             steps {
                 sh '''
                     set +e
+                    set -o pipefail
                     python3 -m pytest -v \
                         --json-report --json-report-file=pytest-results.json \
                         --junitxml=test-results.xml 2>&1 | tee pytest-output.txt
                     echo $? > pytest-exit-code.txt
+                    set +o pipefail
                     set -e
                     echo "pytest exit code: $(cat pytest-exit-code.txt)"
                 '''
@@ -98,6 +100,16 @@ pipeline {
         always {
             junit allowEmptyResults: true, testResults: 'test-results.xml'
             archiveArtifacts artifacts: 'pytest-results.json, test-results.xml, pytest-exit-code.txt, testreport.json, commit_sha.txt, pytest-output.txt', allowEmptyArchive: true, fingerprint: true
+            script {
+                // A failed test suite must fail the build, even when every
+                // reporting stage managed to run.
+                if (fileExists('pytest-exit-code.txt')) {
+                    def exitCode = readFile('pytest-exit-code.txt').trim()
+                    if (exitCode != '0') {
+                        currentBuild.result = 'FAILURE'
+                    }
+                }
+            }
         }
         success {
             echo 'Pipeline finished: automated tests passed.'
