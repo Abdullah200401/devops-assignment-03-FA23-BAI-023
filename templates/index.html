@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assignment Submission Portal</title>
+  <style>
+    :root { --ink:#1d2433; --muted:#5b6577; --line:#dfe4ec; --brand:#1f5fbf; --bg:#f5f7fb; --ok:#0f7b4f; --err:#b42318; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:18px 28px; }
+    header h1 { margin:0; font-size:20px; letter-spacing:.2px; }
+    header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+    main { max-width:980px; margin:26px auto 60px; padding:0 18px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:22px 24px; margin-bottom:22px; }
+    .card h2 { margin:0 0 16px; font-size:16px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    .field.full { grid-column:1 / -1; }
+    label { font-size:13px; font-weight:600; color:#2c3547; }
+    input { padding:10px 12px; border:1px solid #c7cfdb; border-radius:6px; font-size:14px; font-family:inherit; }
+    input:focus { outline:2px solid #b9cdf0; border-color:var(--brand); }
+    .err { color:var(--err); font-size:12px; }
+    button { margin-top:18px; background:var(--brand); color:#fff; border:0; border-radius:6px; padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; }
+    button:hover { background:#194c99; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { color:var(--muted); text-transform:uppercase; font-size:11px; letter-spacing:.5px; }
+    .empty { color:var(--muted); font-size:13px; }
+    .banner { margin-bottom:18px; padding:12px 14px; border-radius:8px; font-size:13px; background:#e8f5ee; color:var(--ok); border:1px solid #bfe3d0; }
+    .banner.bad { background:#fdecea; color:var(--err); border-color:#f5c2bd; }
+    a { color:var(--brand); }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Assignment Submission Portal</h1>
+  <p>DevOps Assignment 03 &middot; Flask, Docker and Jenkins.</p>
+</header>
+
+<main>
+  {% if errors %}
+  <div class="banner bad">Please correct the highlighted fields and submit again.</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Submit Assignment</h2>
+    <form method="post" action="{{ url_for('submit') }}">
+      <div class="grid">
+        <div class="field">
+          <label for="student_name">Student Name</label>
+          <input id="student_name" name="student_name" value="{{ form.student_name or '' }}" placeholder="Full name">
+          {% if errors.student_name %}<span class="err">{{ errors.student_name }}</span>{% endif %}
+        </div>
+        <div class="field">
+          <label for="registration_number">Registration Number</label>
+          <input id="registration_number" name="registration_number" value="{{ form.registration_number or '' }}" placeholder="e.g. FA23-BAI-023">
+          {% if errors.registration_number %}<span class="err">{{ errors.registration_number }}</span>{% endif %}
+        </div>
+        <div class="field full">
+          <label for="assignment_title">Assignment Title</label>
+          <input id="assignment_title" name="assignment_title" value="{{ form.assignment_title or '' }}" placeholder="Assignment title">
+          {% if errors.assignment_title %}<span class="err">{{ errors.assignment_title }}</span>{% endif %}
+        </div>
+        <div class="field full">
+          <label for="submission_url">Submission URL</label>
+          <input id="submission_url" name="submission_url" value="{{ form.submission_url or '' }}" placeholder="https://github.com/username/repository">
+          {% if errors.submission_url %}<span class="err">{{ errors.submission_url }}</span>{% endif %}
+        </div>
+      </div>
+      <button type="submit">Submit Assignment</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Saved Submissions</h2>
+    {% if submissions %}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Student Name</th><th>Registration No.</th>
+          <th>Assignment Title</th><th>Submission URL</th><th>Submitted At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in submissions %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ row.student_name }}</td>
+          <td>{{ row.registration_number }}</td>
+          <td>{{ row.assignment_title }}</td>
+          <td><a href="{{ row.submission_url }}" target="_blank" rel="noopener">{{ row.submission_url }}</a></td>
+          <td>{{ row.timestamp }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No submissions saved yet.</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
