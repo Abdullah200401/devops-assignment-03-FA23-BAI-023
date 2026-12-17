@@ -1,13 +1,18 @@
 ﻿<#
     Creates the Jenkins credential and the assignment pipeline job.
-    Requires Jenkins running on http://localhost:8080 (admin / admin123).
+    Requires Jenkins running on http://localhost:8081 by default (admin / admin123).
+    Override the port with -JenkinsPort if needed.
 
     Usage: powershell -ExecutionPolicy Bypass -File scripts\create_jenkins_job.ps1
 #>
 
+param(
+    [string]$JenkinsPort = "8081"
+)
+
 $ErrorActionPreference = "Continue"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$Base        = "http://localhost:8080"
+$Base        = "http://localhost:${JenkinsPort}"
 $CredId      = "fa23bai023-github"
 $JobName     = "FA23-BAI-023-DevOps-Assignment-03"
 $RepoUrl     = "https://github.com/Abdullah200401/devops-assignment-03-FA23-BAI-023.git"

@@ -4,7 +4,17 @@
     for registration number FA23-BAI-023. Reuses the local Jenkins image.
 
     Usage:  powershell -ExecutionPolicy Bypass -File scripts\setup_jenkins_docker.ps1
+            Optional: -JenkinsPort 8081 -AgentPort 50001
+
+    Port 8080 may be used by another student's Jenkins on the shared laptop,
+    so this project publishes its controller on 8081 by default and binds it
+    to 127.0.0.1 only.
 #>
+
+param(
+    [string]$JenkinsPort = "8081",
+    [string]$AgentPort   = "50001"
+)
 
 $ErrorActionPreference = "Continue"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
@@ -33,27 +43,28 @@ foreach ($vol in @($HomeVolume, $WsVolume)) {
 Write-Host "==> Controller container" -ForegroundColor Cyan
 $names = docker ps -a --format "{{.Names}}" 2>$null
 if (Test-Named $names $Controller) {
-    docker start $Controller 2>$null | Out-Null
-} else {
-    docker run -d --name $Controller `
-        --network $Network --network-alias $Controller `
-        -p 8080:8080 -p 50000:50000 `
-        --cpus 2 --memory 2g `
-        -v "${HomeVolume}:/var/jenkins_home" `
-        -v "${ProjectRoot}\jenkins\init.groovy.d:/var/jenkins_home/init.groovy.d:ro" `
-        $Image 2>$null | Out-Null
+    # Recreate the container so the configured host ports are applied;
+    # the named volume keeps Jenkins configuration, jobs and builds.
+    docker rm -f $Controller 2>$null | Out-Null
 }
+docker run -d --name $Controller `
+    --network $Network --network-alias $Controller `
+    -p "127.0.0.1:${JenkinsPort}:8080" -p "127.0.0.1:${AgentPort}:50000" `
+    --cpus 2 --memory 2g `
+    -v "${HomeVolume}:/var/jenkins_home" `
+    -v "${ProjectRoot}\jenkins\init.groovy.d:/var/jenkins_home/init.groovy.d:ro" `
+    $Image 2>$null | Out-Null
 
 Write-Host "==> Waiting for Jenkins to answer" -ForegroundColor Cyan
 $ready = $false
 for ($i = 0; $i -lt 90; $i++) {
     try {
-        $r = Invoke-WebRequest "http://localhost:8080/login" -UseBasicParsing -TimeoutSec 3
+        $r = Invoke-WebRequest "http://localhost:${JenkinsPort}/login" -UseBasicParsing -TimeoutSec 3
         if ($r.StatusCode -eq 200) { $ready = $true; break }
     } catch { Start-Sleep -Seconds 2 }
 }
 if (-not $ready) { throw "Jenkins did not start in time. Check: docker logs $Controller" }
-Write-Host "Jenkins is up on http://localhost:8080" -ForegroundColor Green
+Write-Host "Jenkins is up on http://localhost:${JenkinsPort}" -ForegroundColor Green
 
 Write-Host "==> Build agent container" -ForegroundColor Cyan
 $secret = ((docker exec $Controller cat /var/jenkins_home/agent-secret.txt) 2>$null) -join ""

@@ -1,6 +1,6 @@
 # Environment inspection — DevOps Assignment 03
 
-Inspection date: 2026-12-15. Machine: Windows 10 (build 19045), user `abdul`.
+Inspection date: 2026-12-15 (updated 2026-12-17). Machine: Windows 10 (build 19045), user `abdul`.
 
 ## Found on the laptop
 
@@ -16,7 +16,8 @@ Inspection date: 2026-12-15. Machine: Windows 10 (build 19045), user `abdul`.
 | `jenkins/jenkins:lts-jdk21` image | Present locally | Reused as controller base |
 | `fa23-ai-053-agent-image:latest` (JDK 21, Python 3.13, Git) | Present from the earlier assignment | Reused as agent base, extended with Flask and pytest |
 | Jenkins controller/agent (previous assignment) | Containers stopped, volumes present | **Preserved untouched** |
-| Ports 5000 / 5001 / 8080 | Free | Used by the portal, receiver and Jenkins |
+| Ports 5000 / 5001 | Free | Used by the portal and receiver |
+| Port 8080 | Held by another Jenkins (`fa23-ai-053-jenkins-controller`) | Left untouched; this project uses 127.0.0.1:8081 (UI) and 127.0.0.1:50001 (agent) |
 | Java / Jenkins on Windows | Not installed | Not needed, both run in containers |
 
 ## Isolation from the previous assignment
@@ -43,3 +44,7 @@ Everything for this assignment uses the `fa23bai023-` prefix:
    performs the write request.
 6. **Build output folder was missing.** `reports/`, `screenshots/` and `documentation/` are created
    before the first build.
+7. **Port 8080 was held by another Jenkins instance (2026-12-17).** `fa23-ai-053-jenkins-controller`
+   was running on 8080, so the `fa23bai023-jenkins` container was recreated with host ports
+   `127.0.0.1:8081` (UI) and `127.0.0.1:50001` (agent channel). The named volumes keep all Jenkins
+   configuration, builds and workspace, and the other Jenkins instance was not touched.

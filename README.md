@@ -25,7 +25,7 @@ results back to a local receiver.
 ```mermaid
 flowchart LR
     Dev[Developer] -->|push| GH[GitHub repository]
-    GH -->|SCM poll every minute| JC[Jenkins controller<br/>container :8080]
+    GH -->|SCM poll every minute| JC[Jenkins controller<br/>container 127.0.0.1:8081]
     JC -->|build job| JA[Linux build agent<br/>container fa23bai023-agent]
     JA -->|pytest + reports| ART[Archived artifacts]
     JA -->|POST /report| RR[Report receiver<br/>Windows host :5001]
@@ -40,7 +40,8 @@ The agent reaches the Windows host through `host.docker.internal`.
 - Windows 10/11 with Docker Desktop (Linux containers)
 - Python 3.12+ with Flask and pytest
 - Git and a GitHub account
-- Ports 5000 (portal), 5001 (receiver) and 8080 (Jenkins) free
+- Ports 5000 (portal), 5001 (receiver), 8081 (Jenkins UI) and 50001 (agent channel) free.
+  Port 8080 is avoided on purpose because another Jenkins instance may already be using it on a shared laptop.
 
 ## 4. Project structure
 
@@ -102,11 +103,11 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_jenkins_docker.ps1
 | Controller container | `fa23bai023-jenkins` (2 CPU, 2 GB) |
 | Agent container | `fa23bai023-agent` (1 CPU, 1 GB) |
 
-Ports: `8080` controller UI, `50000` agent channel.
+Ports: `127.0.0.1:8081` controller UI, `127.0.0.1:50001` agent channel (localhost only). The setup script accepts `-JenkinsPort` and `-AgentPort` if different ports are needed. On the shared laptop port 8080 is held by another student's Jenkins (`fa23-ai-053-jenkins-controller`), which is left untouched; this project's containers, volumes and network all keep the `fa23bai023-` prefix.
 
 ## 9. Jenkins controller and agent
 
-- Controller URL: http://localhost:8080 (local lab account `admin` / `admin123`)
+- Controller URL: http://localhost:8081 (local lab account `admin` / `admin123`; an additional local account `m usman` is configured with the password chosen by the owner)
 - Plugins: Pipeline, Git, GitHub, GitHub Branch Source, JUnit, Credentials Binding,
   SSH Build Agents, Timestamper, Workspace Cleanup, Pipeline Stage View, Matrix Auth
 - Agent label: `fa23bai023-agent`, one executor, remote directory `/home/jenkins/agent`
@@ -143,8 +144,7 @@ python send_report.py
 
 ## 13. SCM polling
 
-The job polls `*/main` every minute. A push starts a build automatically; the build
-page shows **Started by an SCM change**.
+The job polls `*/main` every minute on the isolated controller at http://localhost:8081. A push starts a build automatically; the build page shows **Started by an SCM change**.
 
 ## 14. Troubleshooting
 
@@ -162,3 +162,4 @@ page shows **Started by an SCM change**.
 - Successful build, failed build and recovery build all triggered by SCM changes
 - JUnit results and archived artifacts available for every build
 - Report receiver stored the report of each build
+- Re-verified on the isolated controller at http://localhost:8081 while another Jenkins stayed running untouched on 8080: agent online, pipeline SUCCESS, 21 tests passed, artifacts archived and a fresh report received

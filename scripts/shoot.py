@@ -28,7 +28,7 @@ EDGE_CANDIDATES = [
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
 ]
-JENKINS = "http://localhost:8080"
+JENKINS = os.environ.get("JENKINS_URL", "http://localhost:8081")
 PORTAL = "http://localhost:5000"
 JOB = JENKINS + "/job/FA23-BAI-023-DevOps-Assignment-03"
 USER = "Muhammad Usman"
@@ -223,6 +223,13 @@ def build_page(b, build_no, filename, scroll=False):
     b.shot(filename)
 
 
+def history_page(b, filename):
+    jenkins_login(b)
+    b.set_viewport(1400, 1000)
+    b.goto(JOB + "/", 2.5)
+    b.shot(filename)
+
+
 def main():
     os.makedirs(SHOTS, exist_ok=True)
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
@@ -238,6 +245,8 @@ def main():
             node_page(browser, "09b_agent_online.png")
         if which == "build":
             build_page(browser, sys.argv[2], sys.argv[3], len(sys.argv) > 4)
+        if which == "history":
+            history_page(browser, sys.argv[2])
     finally:
         browser.close()
 
